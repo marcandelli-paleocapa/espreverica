@@ -1,25 +1,18 @@
-#include <fstream>
 #include <iostream>
-#include <sstream>
 #include <vector>
-#include <algorithm>
+#include <fstream>
+#include <climits>
 
 using namespace std;
 
 struct processo
 {
     string id;
-    double durata;
+    int arrivo;
+    int durata;
+    int restante;
     int p;
 };
-
-// funzione di confronto per ordinamento
-bool confronta(processo a, processo b)
-{
-    if (a.p != b.p)
-        return a.p > b.p; // priorità maggiore prima
-    return a.durata < b.durata; // a parità, durata minore prima
-}
 
 int main()
 {
@@ -27,28 +20,65 @@ int main()
 
     if (!file.is_open())
     {
-        cout << "Errore nell'apertura del file!" << endl;
+        cout << "Errore apertura file!" << endl;
         return 1;
     }
 
     int nproc;
-    file >> nproc; 
+    file >> nproc;
 
     vector<processo> Processi(nproc);
 
     for (int i = 0; i < nproc; i++)
     {
-        file >> Processi[i].id >> Processi[i].durata >> Processi[i].p;
+        file >> Processi[i].id
+             >> Processi[i].arrivo
+             >> Processi[i].durata
+             >> Processi[i].p;
+
+        Processi[i].restante = Processi[i].durata;
     }
 
     file.close();
-    sort(Processi.begin(), Processi.end(), confronta);
 
-    // output
-    for (int i = 0; i < nproc; i++)
+    int tempo = 0;
+    int completati = 0;
+
+    while (completati < nproc)
     {
-        cout << Processi[i].id << endl;
+        int best = -1;
+
+        // scegli processo migliore disponibile
+        for (int i = 0; i < nproc; i++)
+        {
+            if (Processi[i].arrivo <= tempo && Processi[i].restante > 0)
+            {
+                if (best == -1 ||
+                    Processi[i].p > Processi[best].p)
+                {
+                    best = i;
+                }
+            }
+        }
+
+        if (best == -1)
+        {
+            cout << "IDLE ";
+            tempo++;
+            continue;
+        }
+
+        cout << Processi[best].id << " ";
+
+        Processi[best].restante--;
+
+        if (Processi[best].restante == 0)
+            completati++;
+
+        tempo++;
     }
+
+    cout << endl;
 
     return 0;
 }
